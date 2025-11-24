@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Komoditas Pertanian Indonesia</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#000000',
+                        secondary: '#E2DDB4',
+                        tertiary: '#F6EFD2',
+                        accent: '#E43636',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .sidebar-transition {
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .content-shift {
+            transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px -8px rgba(0, 0, 0, 0.15);
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        .slide-up {
+            animation: slideUp 0.4s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+        
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .nav-item {
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .nav-item::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            width: 4px;
+            background: #E43636;
+            transform: translateX(-100%);
+            transition: transform 0.2s ease;
+        }
+        
+        .nav-item.active::before,
+        .nav-item:hover::before {
+            transform: translateX(0);
+        }
+        
+        .stat-number {
+            animation: countUp 1s ease-out;
+        }
+        
+        @keyframes countUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .mobile-menu-overlay {
+            backdrop-filter: blur(4px);
+        }
+        
+        .loading-spinner {
+            border: 2px solid #F6EFD2;
+            border-top: 2px solid #E43636;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-tertiary text-primary">
+    <!-- Mobile Menu Overlay -->
+    <div id="mobileMenuOverlay" class="fixed inset-0 bg-black bg-opacity-50 z-40 hidden mobile-menu-overlay lg:hidden"></div>
+    
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed left-0 top-0 h-full w-64 bg-primary text-white z-50 sidebar-transition transform -translate-x-full lg:translate-x-0">
+        <div class="p-6">
+            <div class="flex items-center mb-8">
+                <div class="w-10 h-10 bg-accent rounded-lg flex items-center justify-center mr-3">
+                    <span class="text-white font-bold text-lg">🌾</span>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold">Dashboard</h1>
+                    <p class="text-secondary text-sm">Komoditas Pertanian</p>
+                </div>
+            </div>
+            
+            <nav class="space-y-2">
+                <a href="#" class="nav-item active flex items-center px-4 py-3 rounded-lg bg-secondary bg-opacity-20 text-white" data-section="overview">
+                    <span class="mr-3">📊</span>
+                    <span class="font-medium">Overview</span>
+                </a>
+                <a href="#" class="nav-item flex items-center px-4 py-3 rounded-lg hover:bg-secondary hover:bg-opacity-20 text-secondary hover:text-white" data-section="charts">
+                    <span class="mr-3">📈</span>
+                    <span class="font-medium">Grafik Harga</span>
+                </a>
+                <a href="#" class="nav-item flex items-center px-4 py-3 rounded-lg hover:bg-secondary hover:bg-opacity-20 text-secondary hover:text-white" data-section="inflation">
+                    <span class="mr-3">💹</span>
+                    <span class="font-medium">Analisis Inflasi</span>
+                </a>
+                <a href="#" class="nav-item flex items-center px-4 py-3 rounded-lg hover:bg-secondary hover:bg-opacity-20 text-secondary hover:text-white" data-section="fuzzy">
+                    <span class="mr-3">🔮</span>
+                    <span class="font-medium">Fuzzy Time Series</span>
+                </a>
+                <a href="#" class="nav-item flex items-center px-4 py-3 rounded-lg hover:bg-secondary hover:bg-opacity-20 text-secondary hover:text-white" data-section="insights">
+                    <span class="mr-3">🔍</span>
+                    <span class="font-medium">Insights</span>
+                </a>
+            </nav>
+        </div>
+        
+        <div class="absolute bottom-6 left-6 right-6">
+            <div class="bg-secondary bg-opacity-20 rounded-lg p-4">
+                <h4 class="font-semibold mb-2 text-white">Sumber Data</h4>
+                <p class="text-xs text-secondary">Badan Pusat Statistik</p>
+            </div>
+        </div>
+    </aside>
+    
+    <!-- Main Content -->
+    <main class="content-shift lg:ml-64">
+        <!-- Header -->
+        <header class="bg-white shadow-sm border-b border-secondary">
+            <div class="flex items-center justify-between px-4 lg:px-6 py-4">
+                <div class="flex items-center">
+                    <button id="sidebarToggle" class="lg:hidden mr-4 p-2 rounded-lg hover:bg-tertiary">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                        </svg>
+                    </button>
+                    <div>
+                        <h1 class="text-2xl font-bold text-primary">Dashboard Komoditas Pertanian</h1>
+                        <p class="text-secondary text-sm">Analisis ADHB Komoditas Strategis Indonesia 2010-2024</p>
+                    </div>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <div class="hidden md:flex items-center space-x-2">
+                        <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                        <span class="text-sm text-secondary">Live Data</span>
+                    </div>
+                    <div class="w-8 h-8 bg-accent rounded-full flex items-center justify-center">
+                        <span class="text-white text-sm font-bold">ID</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+        
+        <!-- Content Sections -->
+        <div class="p-4 lg:p-6">
+            <!-- Overview Section -->
+            <section id="overview" class="section-content fade-in">
+                <!-- Quick Stats -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 mb-6 lg:mb-8">
+                    <div class="bg-white rounded-2xl p-6 shadow-sm card-hover border border-secondary">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 bg-tertiary rounded-xl flex items-center justify-center">
+                                <span class="text-2xl">☕</span>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-sm text-secondary">Growth</p>
+                                <span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full font-medium" id="kopiGrowth">+575.4%</span>
+                            </div>
+                        </div>
+                        <h3 class="text-lg font-semibold mb-2">Kopi</h3>
+                        <p class="text-3xl font-bold text-primary stat-number" id="kopiPrice">Rp 96,000</p>
+                        <p class="text-sm text-secondary">per kilogram</p>
+                    </div>
+                    
+                    <div class="bg-white rounded-2xl p-6 shadow-sm card-hover border border-secondary">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 bg-tertiary rounded-xl flex items-center justify-center">
+                                <span class="text-2xl">🍫</span>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-sm text-secondary">Growth</p>
+                                <span class="bg-yellow-100 text-yellow-800 text-xs px-2 py-1 rounded-full font-medium" id="kakaoGrowth">+101.6%</span>
+                            </div>
+                        </div>
+                        <h3 class="text-lg font-semibold mb-2">Kakao</h3>
+                        <p class="text-3xl font-bold text-primary stat-number" id="kakaoPrice">Rp 37,361</p>
+                        <p class="text-sm text-secondary">per kilogram</p>
+                    </div>
+                    
+                    <div class="bg-white rounded-2xl p-6 shadow-sm card-hover border border-secondary">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 bg-tertiary rounded-xl flex items-center justify-center">
+                                <span class="text-2xl">🍬</span>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-sm text-secondary">Growth</p>
+                                <span class="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full font-medium" id="tebuGrowth">+128.3%</span>
+                            </div>
+                        </div>
+                        <h3 class="text-lg font-semibold mb-2">Tebu dan Gula</h3>
+                        <p class="text-3xl font-bold text-primary stat-number" id="tebuPrice">Rp 14,500</p>
+                        <p class="text-sm text-secondary">per kilogram</p>
+                    </div>
+                    
+                    <div class="bg-white rounded-2xl p-6 shadow-sm card-hover border border-secondary">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 bg-tertiary rounded-xl flex items-center justify-center">
+                                <span class="text-2xl">🚬</span>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-sm text-secondary">Growth</p>
+                                <span class="bg-purple-100 text-purple-800 text-xs px-2 py-1 rounded-full font-medium" id="tembakauGrowth">+490.9%</span>
+                            </div>
+                        </div>
+                        <h3 class="text-lg font-semibold mb-2">Tembakau</h3>
+                        <p class="text-3xl font-bold text-primary stat-number" id="tembakauPrice">Rp 65,000</p>
+                        <p class="text-sm text-secondary">per kilogram</p>
+                    </div>
+                </div>
+                
+                <!-- Main Chart -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-secondary slide-up">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-xl font-bold text-primary">Tren Harga Komoditas 2010-2024</h2>
+                        <div class="flex items-center space-x-2">
+                            <div class="loading-spinner hidden" id="chartLoading"></div>
+                            <button class="px-4 py-2 bg-tertiary text-primary rounded-lg text-sm font-medium hover:bg-secondary transition-colors">
+                                Export Data
+                            </button>
+                        </div>
+                    </div>
+                    <div class="h-80 lg:h-96">
+                        <canvas id="overviewChart"></canvas>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Charts Section -->
+            <section id="charts" class="section-content hidden">
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-secondary mb-6">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between mb-6 gap-4">
+                        <h2 class="text-xl font-bold text-primary">Grafik Harga Komoditas (ADHB)</h2>
+                        <div class="flex items-center space-x-3">
+                            <select id="commoditySelect" class="px-4 py-2 border border-secondary rounded-lg bg-white text-primary focus:outline-none focus:border-accent">
+                                <option value="all">Semua Komoditas</option>
+                                <option value="kopi">Kopi</option>
+                                <option value="kakao">Kakao</option>
+                                <option value="tebu">Tebu dan Gula</option>
+                                <option value="tembakau">Tembakau</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="h-80 lg:h-96">
+                        <canvas id="priceChart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Price Table -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-secondary">
+                    <h3 class="text-lg font-bold text-primary mb-4">Perbandingan Harga Tahun ke Tahun</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead>
+                                <tr class="border-b border-secondary">
+                                    <th class="px-4 py-3 text-left font-semibold text-primary">Tahun</th>
+                                    <th class="px-4 py-3 text-right font-semibold text-primary">Kopi</th>
+                                    <th class="px-4 py-3 text-right font-semibold text-primary">Kakao</th>
+                                    <th class="px-4 py-3 text-right font-semibold text-primary">Tebu dan Gula</th>
+                                    <th class="px-4 py-3 text-right font-semibold text-primary">Tembakau</th>
+                                </tr>
+                            </thead>
+                            <tbody id="priceTable">
+                                <!-- Populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Inflation Section -->
+            <section id="inflation" class="section-content hidden">
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-secondary mb-6">
+                    <h2 class="text-xl font-bold text-primary mb-6 text-center">Analisis Tingkat Inflasi</h2>
+                    <div class="h-80 lg:h-96">
+                        <canvas id="inflationChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-secondary">
+                        <h3 class="text-lg font-bold text-primary mb-4">📊 Volatilitas Harga</h3>
+                        <div class="space-y-3">
+                            <div class="flex justify-between items-center p-4 bg-tertiary rounded-xl">
+                                <span class="font-medium text-primary">Kopi</span>
+                                <span class="px-3 py-1 bg-accent text-white rounded-full text-sm font-medium">Tinggi</span>
+                            </div>
+                            <div class="flex justify-between items-center p-4 bg-tertiary rounded-xl">
+                                <span class="font-medium text-primary">Kakao</span>
+                                <span class="px-3 py-1 bg-yellow-500 text-white rounded-full text-sm font-medium">Sedang</span>
+                            </div>
+                            <div class="flex justify-between items-center p-4 bg-tertiary rounded-xl">
+                                <span class="font-medium text-primary">Tebu dan Gula</span>
+                                <span class="px-3 py-1 bg-green-500 text-white rounded-full text-sm font-medium">Rendah</span>
+                            </div>
+                            <div class="flex justify-between items-center p-4 bg-tertiary rounded-xl">
+                                <span class="font-medium text-primary">Tembakau</span>
+                                <span class="px-3 py-1 bg-purple-500 text-white rounded-full text-sm font-medium">Tinggi</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-secondary">
+                        <h3 class="text-lg font-bold text-primary mb-4">🎯 Faktor Utama</h3>
+                        <div class="space-y-4">
+                            <div class="border-l-4 border-accent pl-4">
+                                <p class="font-semibold text-primary">Perubahan Iklim</p>
+                                <p class="text-sm text-secondary">Mempengaruhi produktivitas tanaman</p>
+                            </div>
+                            <div class="border-l-4 border-yellow-500 pl-4">
+                                <p class="font-semibold text-primary">Fluktuasi Permintaan Global</p>
+                                <p class="text-sm text-secondary">Ekspor-impor komoditas</p>
+                            </div>
+                            <div class="border-l-4 border-green-500 pl-4">
+                                <p class="font-semibold text-primary">Kebijakan Pemerintah</p>
+                                <p class="text-sm text-secondary">Regulasi dan subsidi</p>
+                            </div>
+                            <div class="border-l-4 border-purple-500 pl-4">
+                                <p class="font-semibold text-primary">Faktor Kesehatan Masyarakat</p>
+                                <p class="text-sm text-secondary">Kampanye anti-rokok untuk tembakau</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Fuzzy Time Series Section -->
+            <section id="fuzzy" class="section-content hidden">
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-secondary mb-6">
+                    <h2 class="text-xl font-bold text-primary mb-6">🔮 Fuzzy Time Series Analysis & Forecasting</h2>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                        <div>
+                            <h3 class="text-lg font-semibold text-primary mb-4">Metode Analisis</h3>
+                            <div class="space-y-3">
+                                <div class="p-4 bg-tertiary rounded-xl">
+                                    <h4 class="font-bold text-primary mb-2">1. Fuzzification</h4>
+                                    <p class="text-sm text-secondary">Konversi data historis menjadi himpunan fuzzy dengan 7 interval linguistik</p>
+                                </div>
+                                <div class="p-4 bg-tertiary rounded-xl">
+                                    <h4 class="font-bold text-primary mb-2">2. Rule Generation</h4>
+                                    <p class="text-sm text-secondary">Pembentukan aturan fuzzy berdasarkan pola historis</p>
+                                </div>
+                                <div class="p-4 bg-tertiary rounded-xl">
+                                    <h4 class="font-bold text-primary mb-2">3. Forecasting</h4>
+                                    <p class="text-sm text-secondary">Prediksi 5 tahun ke depan menggunakan defuzzification</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-semibold text-primary mb-4">Akurasi Model</h3>
+                            <div class="space-y-3">
+                                <div class="flex justify-between items-center p-3 bg-tertiary rounded-lg">
+                                    <span class="font-medium text-primary">Kopi</span>
+                                    <span class="text-accent font-bold">78.5%</span>
+                                </div>
+                                <div class="flex justify-between items-center p-3 bg-tertiary rounded-lg">
+                                    <span class="font-medium text-primary">Kakao</span>
+                                    <span class="text-yellow-600 font-bold">82.1%</span>
+                                </div>
+                                <div class="flex justify-between items-center p-3 bg-tertiary rounded-lg">
+                                    <span class="font-medium text-primary">Tebu dan Gula</span>
+                                    <span class="text-green-600 font-bold">85.3%</span>
+                                </div>
+                                <div class="flex justify-between items-center p-3 bg-tertiary rounded-lg">
+                                    <span class="font-medium text-primary">Tembakau</span>
+                                    <span class="text-purple-600 font-bold">76.8%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="h-80 lg:h-96">
+                        <canvas id="fuzzyChart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Forecast Table -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-secondary">
+                    <h3 class="text-lg font-bold text-primary mb-4">📊 Proyeksi Harga 2025-2029</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead>
+                                <tr class="border-b border-secondary">
+                                    <th class="px-4 py-3 text-left font-semibold text-primary">Tahun</th>
+                                    <th class="px-4 py-3 text-right font-semibold text-primary">Kopi</th>
+                                    <th class="px-4 py-3 text-right font-semibold text-primary">Kakao</th>
+                                    <th class="px-4 py-3 text-right font-semibold text-primary">Tebu dan Gula</th>
+                                    <th class="px-4 py-3 text-right font-semibold text-primary">Tembakau</th>
+                                </tr>
+                            </thead>
+                            <tbody id="forecastTable">
+                                <!-- Populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Insights Section -->
+            <section id="insights" class="section-content hidden">
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6">
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-secondary">
+                        <h3 class="text-lg font-bold text-primary mb-4">🔍 Analisis Kunci</h3>
+                        <div class="space-y-4">
+                            <div class="p-4 bg-tertiary rounded-xl border-l-4 border-accent">
+                                <h4 class="font-bold text-primary mb-2">Kopi - Lonjakan Ekstrem</h4>
+                                <p class="text-sm text-secondary">Harga mencapai Rp 96,000/kg di 2024, naik 273% dari tahun sebelumnya. Dampak krisis global dan gangguan rantai pasok.</p>
+                            </div>
+                            
+                            <div class="p-4 bg-tertiary rounded-xl border-l-4 border-yellow-500">
+                                <h4 class="font-bold text-primary mb-2">Kakao - Stabilitas Relatif</h4>
+                                <p class="text-sm text-secondary">Mempertahankan harga stabil di Rp 37,361/kg sejak 2021, menunjukkan pasar yang mature.</p>
+                            </div>
+                            
+                            <div class="p-4 bg-tertiary rounded-xl border-l-4 border-green-500">
+                                <h4 class="font-bold text-primary mb-2">Tebu - Pertumbuhan Konsisten</h4>
+                                <p class="text-sm text-secondary">Tren pertumbuhan stabil dengan volatilitas rendah, mencerminkan kebutuhan domestik yang konsisten.</p>
+                            </div>
+                            
+                            <div class="p-4 bg-tertiary rounded-xl border-l-4 border-purple-500">
+                                <h4 class="font-bold text-primary mb-2">Tembakau - Volatilitas Tinggi</h4>
+                                <p class="text-sm text-secondary">Mengalami fluktuasi tajam dengan puncak Rp 100,000/kg di 2017, dipengaruhi regulasi dan tren kesehatan.</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-secondary">
+                        <h3 class="text-lg font-bold text-primary mb-4">📈 Proyeksi 2025</h3>
+                        <div class="space-y-4">
+                            <div class="bg-tertiary p-4 rounded-xl">
+                                <h4 class="font-bold text-primary mb-3">Outlook Harga</h4>
+                                <div class="space-y-3">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-sm text-primary">Kopi</span>
+                                        <span class="flex items-center text-accent font-medium">
+                                            <span class="mr-1">↗</span> Stabil Tinggi
+                                        </span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-sm text-primary">Kakao</span>
+                                        <span class="flex items-center text-yellow-600 font-medium">
+                                            <span class="mr-1">→</span> Stabil
+                                        </span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-sm text-primary">Tebu dan Gula</span>
+                                        <span class="flex items-center text-green-600 font-medium">
+                                            <span class="mr-1">↗</span> Naik Moderat
+                                        </span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-sm text-primary">Tembakau</span>
+                                        <span class="flex items-center text-purple-600 font-medium">
+                                            <span class="mr-1">↘</span> Turun Moderat
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-accent bg-opacity-10 p-4 rounded-xl border border-accent border-opacity-20">
+                                <h4 class="font-bold text-accent mb-2">⚠️ Risiko Utama</h4>
+                                <ul class="text-sm text-primary space-y-1">
+                                    <li>• Perubahan cuaca ekstrem</li>
+                                    <li>• Fluktuasi nilai tukar rupiah</li>
+                                    <li>• Gangguan logistik global</li>
+                                    <li>• Kebijakan perdagangan internasional</li>
+                                    <li>• Regulasi kesehatan untuk tembakau</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Strategic Recommendations -->
+                <div class="bg-primary rounded-2xl p-6 text-white">
+                    <h3 class="text-xl font-bold mb-6">🎯 Rekomendasi Strategis</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="bg-white bg-opacity-10 rounded-xl p-4 backdrop-blur">
+                            <h4 class="font-semibold mb-3">Untuk Petani</h4>
+                            <p class="text-sm text-secondary">Diversifikasi tanaman dan adopsi teknologi modern untuk meningkatkan produktivitas</p>
+                        </div>
+                        <div class="bg-white bg-opacity-10 rounded-xl p-4 backdrop-blur">
+                            <h4 class="font-semibold mb-3">Untuk Investor</h4>
+                            <p class="text-sm text-secondary">Fokus pada komoditas dengan volatilitas rendah untuk investasi jangka panjang</p>
+                        </div>
+                        <div class="bg-white bg-opacity-10 rounded-xl p-4 backdrop-blur">
+                            <h4 class="font-semibold mb-3">Untuk Pemerintah</h4>
+                            <p class="text-sm text-secondary">Implementasi kebijakan stabilisasi harga dan dukungan infrastruktur</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        // Global variables
+        let commodityData = {};
+        let fuzzyAnalysisData = {};
+
+        // Sidebar functionality
+        const sidebar = document.getElementById('sidebar');
+        const sidebarToggle = document.getElementById('sidebarToggle');
+        const mobileMenuOverlay = document.getElementById('mobileMenuOverlay');
+        const main = document.querySelector('main');
+
+        function toggleSidebar() {
+            sidebar.classList.toggle('-translate-x-full');
+            mobileMenuOverlay.classList.toggle('hidden');
+        }
+
+        sidebarToggle.addEventListener('click', toggleSidebar);
+        mobileMenuOverlay.addEventListener('click', toggleSidebar);
+
+        // Navigation functionality
+        function showSection(sectionName) {
+            // Hide all sections
+            document.querySelectorAll('.section-content').forEach(section => {
+                section.classList.add('hidden');
+                section.classList.remove('fade-in');
+            });
+
+            // Show selected section
+            const targetSection = document.getElementById(sectionName);
+            targetSection.classList.remove('hidden');
+            setTimeout(() => targetSection.classList.add('fade-in'), 10);
+
+            // Update navigation
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active', 'bg-secondary', 'bg-opacity-20', 'text-white');
+                item.classList.add('text-secondary', 'hover:text-white');
+            });
+
+            const activeNav = document.querySelector(`[data-section="${sectionName}"]`);
+            activeNav.classList.add('active', 'bg-secondary', 'bg-opacity-20', 'text-white');
+            activeNav.classList.remove('text-secondary', 'hover:text-white');
+
+            // Close sidebar on mobile
+            if (window.innerWidth < 1024) {
+                toggleSidebar();
+            }
+        }
+
+        // Add navigation event listeners
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', (e) => {
+                e.preventDefault();
+                const section = item.getAttribute('data-section');
+                showSection(section);
+                
+                // Load fuzzy analysis data when navigating to fuzzy section
+                if (section === 'fuzzy' && Object.keys(fuzzyAnalysisData).length === 0) {
+                    loadFuzzyAnalysis();
+                }
+            });
+        });
+
+        // Fetch data from Flask API
+        async function loadData() {
+            try {
+                const response = await fetch('/api/data');
+                commodityData = await response.json();
+                return commodityData;
+            } catch (error) {
+                console.error('Error loading data:', error);
+                // Fallback data
+                commodityData = {
+                    years: [2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024],
+                    kopi: [14217, 15672, 16406, 15884, 17510, 19135, 19813, 24082, 25305, 22611, 20404, 20141, 21715, 25718, 96000],
+                    kakao: [18534, 19259, 18184, 19014, 23336, 23280, 21680, 20944, 20741, 21036, 22026, 37361, 37361, 37361, 37361],
+                    tebu: [6350, 20800, 11960, 12540, 11780, 12570, 14517, 13457, 12395, 12613, 14863, 13296, 11500, 12500, 14500],
+                    tembakau: [11000, 40000, 35000, 35000, 31333, 30875, 31071, 100000, 40000, 64365, 22720, 25375, 77319, 42500, 65000]
+                };
+                return commodityData;
+            }
+        }
+
+        // Load fuzzy analysis data
+        async function loadFuzzyAnalysis() {
+            try {
+                const response = await fetch('/api/fuzzy-analysis');
+                fuzzyAnalysisData = await response.json();
+                createFuzzyChart();
+                populateForecastTable();
+            } catch (error) {
+                console.error('Error loading fuzzy analysis:', error);
+            }
+        }
+
+        // Update statistics display
+        async function updateStatistics() {
+            try {
+                const response = await fetch('/api/statistics');
+                const stats = await response.json();
+                
+                // Update the price and growth displays
+                document.getElementById('kopiPrice').textContent = `Rp ${stats['Kopi Arabica'].latest.toLocaleString('id-ID')}`;
+                document.getElementById('kopiGrowth').textContent = `${stats['Kopi Arabica'].growth > 0 ? '+' : ''}${stats['Kopi Arabica'].growth.toFixed(1)}%`;
+                
+                document.getElementById('kakaoPrice').textContent = `Rp ${stats['Kakao Fermentasi'].latest.toLocaleString('id-ID')}`;
+                document.getElementById('kakaoGrowth').textContent = `${stats['Kakao Fermentasi'].growth > 0 ? '+' : ''}${stats['Kakao Fermentasi'].growth.toFixed(1)}%`;
+                
+                document.getElementById('tebuPrice').textContent = `Rp ${stats['Tebu dan Gula'].latest.toLocaleString('id-ID')}`;
+                document.getElementById('tebuGrowth').textContent = `${stats['Tebu dan Gula'].growth > 0 ? '+' : ''}${stats['Tebu dan Gula'].growth.toFixed(1)}%`;
+                
+                document.getElementById('tembakauPrice').textContent = `Rp ${stats['Tembakau'].latest.toLocaleString('id-ID')}`;
+                document.getElementById('tembakauGrowth').textContent = `${stats['Tembakau'].growth > 0 ? '+' : ''}${stats['Tembakau'].growth.toFixed(1)}%`;
+                
+            } catch (error) {
+                console.error('Error updating statistics:', error);
+            }
+        }
+
+        // Calculate inflation rate
+        function calculateInflation(prices) {
+            const inflation = [];
+            for (let i = 1; i < prices.length; i++) {
+                const rate = ((prices[i] - prices[i - 1]) / prices[i - 1]) * 100;
+                inflation.push(rate);
+            }
+            return inflation;
+        }
+
+        // Create overview chart
+        function createOverviewChart() {
+            const ctx = document.getElementById('overviewChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: commodityData.years,
+                    datasets: [
+                        {
+                            label: 'Kopi',
+                            data: commodityData.kopi,
+                            borderColor: '#E43636',
+                            backgroundColor: 'rgba(228, 54, 54, 0.1)',
+                            tension: 0.4,
+                            borderWidth: 3,
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                        },
+                        {
+                            label: 'Kakao',
+                            data: commodityData.kakao,
+                            borderColor: '#F59E0B',
+                            backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                            tension: 0.4,
+                            borderWidth: 3,
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                        },
+                        {
+                            label: 'Tebu dan Gula',
+                            data: commodityData.tebu,
+                            borderColor: '#10B981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            tension: 0.4,
+                            borderWidth: 3,
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                        },
+                        {
+                            label: 'Tembakau',
+                            data: commodityData.tembakau,
+                            borderColor: '#8B5CF6',
+                            backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                            tension: 0.4,
+                            borderWidth: 3,
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 20,
+                                font: {
+                                    size: 12,
+                                    weight: '500'
+                                }
+                            },
+                        },
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Harga (Rp/kg)',
+                                font: {
+                                    size: 12,
+                                    weight: '500'
+                                }
+                            },
+                            grid: {
+                                color: '#E2DDB4',
+                                lineWidth: 1,
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return 'Rp ' + value.toLocaleString('id-ID');
+                                }
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Tahun',
+                                font: {
+                                    size: 12,
+                                    weight: '500'
+                                }
+                            },
+                            grid: {
+                                color: '#F6EFD2',
+                                lineWidth: 1,
+                            },
+                        },
+                    },
+                    interaction: {
+                        intersect: false,
+                        mode: 'index',
+                    },
+                },
+            });
+        }
+
+        // Create price chart
+        function createPriceChart() {
+            const ctx = document.getElementById('priceChart').getContext('2d');
+            window.priceChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: commodityData.years,
+                    datasets: [
+                        {
+                            label: 'Kopi',
+                            data: commodityData.kopi,
+                            borderColor: '#E43636',
+                            backgroundColor: 'rgba(228, 54, 54, 0.1)',
+                            tension: 0.4,
+                            borderWidth: 3,
+                            pointRadius: 5,
+                            pointHoverRadius: 8,
+                        },
+                        {
+                            label: 'Kakao',
+                            data: commodityData.kakao,
+                            borderColor: '#F59E0B',
+                            backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                            tension: 0.4,
+                            borderWidth: 3,
+                            pointRadius: 5,
+                            pointHoverRadius: 8,
+                        },
+                        {
+                            label: 'Tebu dan Gula',
+                            data: commodityData.tebu,
+                            borderColor: '#10B981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            tension: 0.4,
+                            borderWidth: 3,
+                            pointRadius: 5,
+                            pointHoverRadius: 8,
+                        },
+                        {
+                            label: 'Tembakau',
+                            data: commodityData.tembakau,
+                            borderColor: '#8B5CF6',
+                            backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                            tension: 0.4,
+                            borderWidth: 3,
+                            pointRadius: 5,
+                            pointHoverRadius: 8,
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 20,
+                                font: {
+                                    size: 12,
+                                    weight: '500'
+                                }
+                            },
+                        },
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Harga (Rp/kg)',
+                                font: {
+                                    size: 12,
+                                    weight: '500'
+                                }
+                            },
+                            grid: {
+                                color: '#E2DDB4',
+                                lineWidth: 1,
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return 'Rp ' + value.toLocaleString('id-ID');
+                                }
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Tahun',
+                                font: {
+                                    size: 12,
+                                    weight: '500'
+                                }
+                            },
+                            grid: {
+                                color: '#F6EFD2',
+                                lineWidth: 1,
+                            },
+                        },
+                    },
+                },
+            });
+        }
+
+        // Create inflation chart
+        function createInflationChart() {
+            const ctx = document.getElementById('inflationChart').getContext('2d');
+            const kopiInflation = calculateInflation(commodityData.kopi);
+            const kakaoInflation = calculateInflation(commodityData.kakao);
+            const tebuInflation = calculateInflation(commodityData.tebu);
+            const tembakauInflation = calculateInflation(commodityData.tembakau);
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: commodityData.years.slice(1),
+                    datasets: [
+                        {
+                            label: 'Kopi (%)',
+                            data: kopiInflation,
+                            backgroundColor: '#E43636',
+                            borderColor: '#E43636',
+                            borderWidth: 0,
+                            borderRadius: 4,
+                        },
+                        {
+                            label: 'Kakao (%)',
+                            data: kakaoInflation,
+                            backgroundColor: '#F59E0B',
+                            borderColor: '#F59E0B',
+                            borderWidth: 0,
+                            borderRadius: 4,
+                        },
+                        {
+                            label: 'Tebu dan Gula (%)',
+                            data: tebuInflation,
+                            backgroundColor: '#10B981',
+                            borderColor: '#10B981',
+                            borderWidth: 0,
+                            borderRadius: 4,
+                        },
+                        {
+                            label: 'Tembakau (%)',
+                            data: tembakauInflation,
+                            backgroundColor: '#8B5CF6',
+                            borderColor: '#8B5CF6',
+                            borderWidth: 0,
+                            borderRadius: 4,
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 20,
+                                font: {
+                                    size: 12,
+                                    weight: '500'
+                                }
+                            },
+                        },
+                    },
+                    scales: {
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Tingkat Inflasi (%)',
+                                font: {
+                                    size: 12,
+                                    weight: '500'
+                                }
+                            },
+                            grid: {
+                                color: function (context) {
+                                    if (context.tick.value === 0) {
+                                        return '#000000';
+                                    }
+                                    return '#E2DDB4';
+                                },
+                                lineWidth: function (context) {
+                                    if (context.tick.value === 0) {
+                                        return 2;
+                                    }
+                                    return 1;
+                                },
+                            },
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Tahun',
+                                font: {
+                                    size: 12,
+                                    weight: '500'
+                                }
+                            },
+                            grid: {
+                                color: '#F6EFD2',
+                                lineWidth: 1,
+                            },
+                        },
+                    },
+                },
+            });
+        }
+
+        // Create fuzzy chart
+        function createFuzzyChart() {
+            if (Object.keys(fuzzyAnalysisData).length === 0) return;
+            
+            const ctx = document.getElementById('fuzzyChart').getContext('2d');
+            
+            // Combine historical and forecast data
+            const datasets = [];
+            const colors = ['#E43636', '#F59E0B', '#10B981', '#8B5CF6'];
+            const commodities = ['Kopi Arabica', 'Kakao Fermentasi', 'Tebu dan Gula', 'Tembakau'];
+            
+            commodities.forEach((commodity, index) => {
+                if (fuzzyAnalysisData[commodity]) {
+                    const historical = fuzzyAnalysisData[commodity].historical;
+                    const forecasts = fuzzyAnalysisData[commodity].forecasts;
+                    const allData = [...historical, ...forecasts];
+                    
+                    // Historical data
+                    datasets.push({
+                        label: `${commodity} (Historis)`,
+                        data: historical,
+                        borderColor: colors[index],
+                        backgroundColor: colors[index] + '20',
+                        tension: 0.4,
+                        borderWidth: 3,
+                        pointRadius: 4,
+                    });
+                    
+                    // Forecast data
+                    const forecastData = Array(historical.length).fill(null).concat(forecasts);
+                    datasets.push({
+                        label: `${commodity} (Prediksi)`,
+                        data: forecastData,
+                        borderColor: colors[index],
+                        backgroundColor: colors[index] + '40',
+                        tension: 0.4,
+                        borderWidth: 2,
+                        borderDash: [5, 5],
+                        pointRadius: 6,
+                        pointStyle: 'triangle',
+                    });
+                }
+            });
+            
+            const allYears = [...commodityData.years, 2025, 2026, 2027, 2028, 2029];
+            
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: allYears,
+                    datasets: datasets,
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 15,
+                                font: {
+                                    size: 11,
+                                    weight: '500'
+                                }
+                            },
+                        },
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Harga (Rp/kg)',
+                                font: {
+                                    size: 12,
+                                    weight: '500'
+                                }
+                            },
+                            grid: {
+                                color: '#E2DDB4',
+                                lineWidth: 1,
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return 'Rp ' + value.toLocaleString('id-ID');
+                                }
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Tahun',
+                                font: {
+                                    size: 12,
+                                    weight: '500'
+                                }
+                            },
+                            grid: {
+                                color: function(context) {
+                                    if (context.tick.value >= 15) { // 2025 onwards
+                                        return '#FCA5A5';
+                                    }
+                                    return '#F6EFD2';
+                                },
+                                lineWidth: 1,
+                            },
+                        },
+                    },
+                    interaction: {
+                        intersect: false,
+                        mode: 'index',
+                    },
+                },
+            });
+        }
+
+        // Populate price table
+        function populatePriceTable() {
+            const tableBody = document.getElementById('priceTable');
+            tableBody.innerHTML = '';
+
+            for (let i = 0; i < commodityData.years.length; i++) {
+                const row = document.createElement('tr');
+                row.className = 'border-b border-secondary hover:bg-tertiary transition-colors';
+
+                row.innerHTML = `
+                    <td class="px-4 py-3 font-medium text-primary">${commodityData.years[i]}</td>
+                    <td class="px-4 py-3 text-right text-primary">Rp ${commodityData.kopi[i].toLocaleString('id-ID')}</td>
+                    <td class="px-4 py-3 text-right text-primary">Rp ${commodityData.kakao[i].toLocaleString('id-ID')}</td>
+                    <td class="px-4 py-3 text-right text-primary">Rp ${commodityData.tebu[i].toLocaleString('id-ID')}</td>
+                    <td class="px-4 py-3 text-right text-primary">Rp ${commodityData.tembakau[i].toLocaleString('id-ID')}</td>
+                `;
+
+                tableBody.appendChild(row);
+            }
+        }
+
+        // Populate forecast table
+        function populateForecastTable() {
+            if (Object.keys(fuzzyAnalysisData).length === 0) return;
+            
+            const tableBody = document.getElementById('forecastTable');
+            tableBody.innerHTML = '';
+
+            const years = [2025, 2026, 2027, 2028, 2029];
+            
+            for (let i = 0; i < years.length; i++) {
+                const row = document.createElement('tr');
+                row.className = 'border-b border-secondary hover:bg-tertiary transition-colors';
+
+                const kopiValue = fuzzyAnalysisData['Kopi Arabica'] ? Math.round(fuzzyAnalysisData['Kopi Arabica'].forecasts[i]) : 0;
+                const kakaoValue = fuzzyAnalysisData['Kakao Fermentasi'] ? Math.round(fuzzyAnalysisData['Kakao Fermentasi'].forecasts[i]) : 0;
+                const tebuValue = fuzzyAnalysisData['Tebu dan Gula'] ? Math.round(fuzzyAnalysisData['Tebu dan Gula'].forecasts[i]) : 0;
+                const tembakauValue = fuzzyAnalysisData['Tembakau'] ? Math.round(fuzzyAnalysisData['Tembakau'].forecasts[i]) : 0;
+
+                row.innerHTML = `
+                    <td class="px-4 py-3 font-medium text-primary">${years[i]}</td>
+                    <td class="px-4 py-3 text-right text-accent font-medium">Rp ${kopiValue.toLocaleString('id-ID')}</td>
+                    <td class="px-4 py-3 text-right text-yellow-600 font-medium">Rp ${kakaoValue.toLocaleString('id-ID')}</td>
+                    <td class="px-4 py-3 text-right text-green-600 font-medium">Rp ${tebuValue.toLocaleString('id-ID')}</td>
+                    <td class="px-4 py-3 text-right text-purple-600 font-medium">Rp ${tembakauValue.toLocaleString('id-ID')}</td>
+                `;
+
+                tableBody.appendChild(row);
+            }
+        }
+
+        // Commodity filter functionality
+        document.getElementById('commoditySelect').addEventListener('change', function () {
+            const value = this.value;
+            const chart = window.priceChart;
+
+            if (value === 'all') {
+                chart.data.datasets.forEach((dataset) => {
+                    dataset.hidden = false;
+                });
+            } else {
+                chart.data.datasets.forEach((dataset, index) => {
+                    if (value === 'kopi' && index === 0) {
+                        dataset.hidden = false;
+                    } else if (value === 'kakao' && index === 1) {
+                        dataset.hidden = false;
+                    } else if (value === 'tebu' && index === 2) {
+                        dataset.hidden = false;
+                    } else if (value === 'tembakau' && index === 3) {
+                        dataset.hidden = false;
+                    } else {
+                        dataset.hidden = true;
+                    }
+                });
+            }
+            chart.update();
+        });
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', async function () {
+            showSection('overview');
+            
+            // Load data and create charts
+            await loadData();
+            await updateStatistics();
+            
+            createOverviewChart();
+            createPriceChart();
+            createInflationChart();
+            populatePriceTable();
+
+            // Add loading states
+            setTimeout(() => {
+                document.getElementById('chartLoading').classList.add('hidden');
+            }, 1000);
+        });
+
+        // Handle window resize for responsive design
+        window.addEventListener('resize', function () {
+            if (window.innerWidth >= 1024) {
+                sidebar.classList.remove('-translate-x-full');
+                mobileMenuOverlay.classList.add('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                mobileMenuOverlay.classList.add('hidden');
+            }
+        });
+    </script>
+</body>
+</html>
